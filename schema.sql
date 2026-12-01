@@ -9,7 +9,9 @@ CREATE TABLE users(
 	password_hash TEXT NOT NULL DEFAULT '',
 	verification_code VARCHAR(6),
 	code_expires_at TIMESTAMP(0),
-	is_verified BOOLEAN DEFAULT FALSE
+	is_verified BOOLEAN DEFAULT FALSE,
+	reset_code VARCHAR (6),
+	reset_expires_at TIMESTAMP(0)
 );
 
 CREATE TABLE conversations(
@@ -26,3 +28,9 @@ CREATE TABLE messages(
 	created_at TIMESTAMP DEFAULT CURRENT_TIMES
 	
 );
+UPDATE users SET is_verified = TRUE WHERE username = 'cypher';
+ALTER TABLE users ADD COLUMN reset_code VARCHAR (6);
+ALTER TABLE users ADD COLUMN reset_expires_at TIMESTAMP(0);
+ALTER TABLE users ADD CONSTRAINT users_email_unique UNIQUE (email);
+SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT (*) > 1;
+SELECT id, username, email, reset_code, reset_expires_at FROM users;

@@ -1,11 +1,16 @@
 import logging
+logging.basicConfig(
+     filename="cyphra.log",
+     level=logging.INFO,
+     format="%(asctime)s - %(levelname)s - %(message)s"
+)
 class Chatbot:
     def __init__(self, name):
         self.name = name
 
     def response(self, user_input):
         user_input = user_input.lower()
-        if user_input == "hello":
+        if user_input == "hello cyphra":
             reply = "Hi, how can i help you today"
         elif user_input == "who are you":
             reply = f"i am {self.name} an automated chatbot..."

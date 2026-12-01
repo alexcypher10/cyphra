@@ -1,13 +1,7 @@
 import logging
-from src.cyphra import Chatbot
+from src.cyphra import *
 from src.database import *
 bot = Chatbot("cyphra")
-
-logging.basicConfig(
-     filename="cyphra.log",
-     level=logging.INFO,
-     format="%(asctime)s - %(levelname)s - %(message)s"
-)
 
 def main():
     while True:

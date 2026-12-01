@@ -118,7 +118,7 @@ def get_conversation(conversation_id):
     conn.close()
     return result[0] if result else None
 
-def send_verification_code(user_id, code, expires_at):
+def save_verification_code(user_id, code, expires_at):
     # sends code to the database for checking
     conn = get_connection()
     cur = conn.cursor()
@@ -130,6 +130,7 @@ def send_verification_code(user_id, code, expires_at):
     conn.close()
     
 def get_user_conversations(user_id):
+    # This gets each users previous conversation history to be used for history
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
@@ -156,6 +157,7 @@ def get_user_email(user_id):
     return result[0] if result else None
 
 def get_user_profile(user_id):
+    #stores each user profile in the database
     conn = get_connection()
     cur = conn.cursor()
 
@@ -166,6 +168,42 @@ def get_user_profile(user_id):
     cur.close()
     conn.close()
     return result
+
+def get_user_by_email(email):
+    # This gets each users email from the database
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT id, reset_code, reset_expires_at FROM users WHERE email = %s",
+        (email,)
+    )
+    result = cur.fetchone()
+    cur.close()
+    conn.close()
+    return result
+
+def save_reset_code(user_id, code, expires_at):
+    # works same as send_verification_code
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+         "UPDATE users SET reset_code = %s, reset_expires_at = %s WHERE id =%s",
+        (code, expires_at, user_id) )
+    conn.commit()
+    cur.close()
+    conn.close()  
+
+def update_passwsord(user_id, password_hash):
+    # stores user resetted password
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE users SET password_hash = %s, reset_code = NULL, reset_expires_at = NULL WHERE id = %s",
+        (password_hash, user_id)
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
 
 def hash_password(password):
     # stores user password in hashed format 

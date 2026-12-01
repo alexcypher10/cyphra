@@ -76,11 +76,14 @@ class RegisterRequest(BaseModel):
 # registers new users and hashes passwords
 def register(request: RegisterRequest):
     hashed = hash_password(request.password)
-    user_id = create_user(request.username, request.email, hashed)
-
+    try:
+       user_id = create_user(request.username, request.email, hashed)
+    except psycopg2.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="Username or email already exists")
+    
     code = generate_verification_code()
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-    send_verification_code(user_id, code, expires_at)
+    save_verification_code(user_id, code, expires_at)
     send_verification_email(request.email, code)
 
     return{
@@ -164,7 +167,7 @@ def resend_code (request: ResendRequest):
 
     code = generate_verification_code()
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-    send_verification_code(user_id, code, expires_at)
+    save_verification_code(user_id, code, expires_at)
 
     email = get_user_email(user_id)
     send_verification_email(email, code )
@@ -173,6 +176,7 @@ def resend_code (request: ResendRequest):
 
 @app.get("/me")
 def me(user_id: int = Depends(get_current_user)):
+    #adds each users profile to the api and shows logged in users
     profile = get_user_profile(user_id)
     if not profile:
         raise HTTPException(status_code=404, detail="User not found")
@@ -182,3 +186,41 @@ def me(user_id: int = Depends(get_current_user)):
         "email": profile[2],
         "is_verified": profile[3],
     }
+
+class ForgotRequest(BaseModel):
+    email : str
+
+@app.post("/forgot-password")
+def forgot_password(request: ForgotRequest):
+    user = get_user_by_email(request.email)
+    if user:
+        user_id = user[0]
+        code = generate_verification_code()
+        expires_at = datetime.now(timezone.utc)
+        save_reset_code(user_id, code, expires_at)
+        send_verification_email(request.email, code)
+    return {"message": "A code has been sent to your email. "}
+
+class ResetRequest(BaseModel):
+    email: str
+    code: str
+    new_password: str
+
+@app.post("/reset-password")
+def reset_password (request: ResetRequest):
+    user = get_user_by_email(request.email)
+    if not user:
+        raise HTTPException(status_code=400, detail="Invalid or expired code")
+
+    user_id, reset_code, reset_expires_at = user
+
+    if reset_code is None or request.code != reset_code:
+        raise HTTPException(status_code=400, detail="Invalid or expired code.")
+
+    if reset_expires_at is None or datetime.now(timezone.utc) > reset_expires_at.replace(tzinfo=timezone.utc):
+        raise HTTPException(status_code=400, detail="Invalid or expired code.")
+    update_passwsord(user_id, hash_password(request.new_password))
+    return {"message": "password reset sucessful"}
+    
+    
+    
