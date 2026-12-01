@@ -102,7 +102,7 @@ class loginRequest(BaseModel):
 def login(request: loginRequest):
     user = get_user_by_username(request.username)
     if not user:
-        raise HTTPException(status_code=401, detail="imvalid username or password")
+        raise HTTPException(status_code=401, detail="invalid username or password")
 
     user_id, hash_password, verification_code, code_expires_at, is_verified = user
 
@@ -115,7 +115,7 @@ def login(request: loginRequest):
     token = create_access_token(user_id)
 
     return {
-        "message": "login sucessfull",
+        "message": "login sucessfully",
         "access_token": token,
         "user_id": user_id}
 

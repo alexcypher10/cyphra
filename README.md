@@ -126,36 +126,57 @@ All request and response bodies are JSON. Errors return `{"detail": "message"}`.
 | GET | `/history/{conversation_id}` | Bearer | Get a conversation's messages |
 | GET | `/conversations `| Bearer | get conversation history
 
-**POST /register**
-```json
+POST /register
 { "username": "alex", "email": "alex@example.com", "password": "secret123" }
-```
-Returns `{ "message": "...", "user_id": 1 }`. A 6-digit code is emailed (expires after 10 minutes).
+Returns { "message": "...", "user_id": 1 }. A 6-digit code is emailed (expires after 10 minutes).
+Errors: 409 username or email already in use.
 
-**POST /verify**
-```json
+POST /verify
 { "username": "alex", "code": "483921" }
-```
-`code` must be sent as a **string**. Errors: `404` user not found, `400` invalid or expired code.
+`code must be a **string**. Errors: 404 user not found, 400 invalid or expired code.
+
+**POST /resend-code**
+``json
+{ "username": "alex" }
+Emails a fresh code and invalidates the old one. Errors: `404` user not found.
 
 **POST /login**
-```json
+json
 { "username": "alex", "password": "secret123" }
-```
-Returns `{ "message": "...", "access_token": "eyJ...", "user_id": 1 }`. Error: `401` invalid username or password.
+Returns `{ "message": "...", "access_token": "eyJ...", "user_id": 1 }`.
+Errors: `401` invalid username or password, `403` email not verified yet.
+
+**POST /forgot-password**
+json
+{ "email": "alex@example.com" }
+Always returns the same message, whether or not the email exists. If it does, a reset code is emailed (expires after 10 minutes).
+
+**POST /reset-password**
+json
+{ "email": "alex@example.com", "code": "483921", "new_password": "newsecret456" }
+Returns `{ "message": "Password reset successful" }`. Error: `400` invalid or expired code. A code works only once.
+
+**GET /me** (Bearer token required)
+
+Returns `{ "id": 1, "username": "alex", "email": "alex@example.com", "is_verified": true }`.
 
 **POST /chat** (Bearer token required)
-```json
+json
 { "message": "hello", "conversation_id": null }
-```
-Omit `conversation_id` (or send `null`) to start a new conversation. Send an existing ID to continue one. Returns `{ "reply": "...", "conversation_id": 12 }`. Save the `conversation_id` and send it with the next message. Error: `401` missing or invalid token.
-
-**GET /history/{conversation_id}** (Bearer token required)
-
-Returns `{ "messages": [["user", "hello", "<timestamp>"], ["bot", "Hi...", "<timestamp>"]] }`, ordered oldest to newest. Errors: `401` bad token, `403` not your conversation, `404` conversation not found.
+Omit `conversation_id` (or send `null`) to start a new conversation. Send an existing ID to continue one. Returns `{ "reply": "...", "conversation_id": 12 }`.
 
 **GET /conversations** (Bearer token required)
-Returns `{"conversations": [{"id": 16, "started_at': "...", "preview": "hello cyphra"}]}`
+
+Returns your conversations, newest first:
+json
+{ "conversations": [ { "id": 12, "started_at": "2026-10-30T12:33:47", "preview": "hello" } ] }
+`
+`preview` is the first message you sent in that conversation. Use `id` to open it with `/history`.
+
+GET /history/{conversation_id} (Bearer token required)
+
+Returns `{ "messages": [["user", "hello", "<timestamp>"], ["bot", "Hi...", "<timestamp>"]] }`, oldest to newest.
+Errors: `401` bad token, `403` not your conversation, `404` conversation not found.
 
 ## Testing
 
