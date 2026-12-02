@@ -118,6 +118,20 @@ All request and response bodies are JSON. Errors return `{"detail": "message"}`.
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
+| GET | / | No | Health check |
+| POST | /register | No | Create an account |
+| POST | /verify | No | Verify email with code |
+| POST | /resend-code | No | Send a new verification code |
+| POST | /login | No | Get an access token |
+| POST | /forgot-password | No | Email a password reset code |
+| POST | /reset-password | No | Set a new password using the code |
+| GET | /me | Bearer | Current user's profile |
+| POST | /chat | Bearer | Send a message |
+| GET | /conversations | Bearer | List your conversations |
+| GET | /history/{conversation_id} | Bearer | Get a conversation's messages |
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
 | GET | `/` | No | Health check |
 | POST | `/register` | No | Create an account |
 | POST | `/verify` | No | Verify email with code |

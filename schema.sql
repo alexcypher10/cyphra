@@ -28,9 +28,4 @@ CREATE TABLE messages(
 	created_at TIMESTAMP DEFAULT CURRENT_TIMES
 	
 );
-UPDATE users SET is_verified = TRUE WHERE username = 'cypher';
-ALTER TABLE users ADD COLUMN reset_code VARCHAR (6);
-ALTER TABLE users ADD COLUMN reset_expires_at TIMESTAMP(0);
-ALTER TABLE users ADD CONSTRAINT users_email_unique UNIQUE (email);
-SELECT email, COUNT(*) FROM users GROUP BY email HAVING COUNT (*) > 1;
-SELECT id, username, email, reset_code, reset_expires_at FROM users;
+
