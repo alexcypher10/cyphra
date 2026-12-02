@@ -1,2 +1,2 @@
 # Cyphra
-An Ai chatbot 
+A very simple Ai chatbot 
