@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>Chat - Cyphra</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: light;
+      --bg: #f5f8ff;
+      --line: rgba(40, 74, 128, .12);
+      --muted: #71809a;
+      --text: #17243b;
+      --blue: #3978e3;
+      --font: "DM Sans", sans-serif;
+      --display: "Space Grotesk", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background: radial-gradient(ellipse at 68% 17%, rgba(86,157,255,.1), transparent 42%), var(--bg);
+      font: 14px var(--font);
+    }
+    button, textarea { font: inherit; }
+    button { color: inherit; }
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 3;
+      display: flex;
+      width: 246px;
+      flex-direction: column;
+      padding: 25px 16px 18px;
+      border-right: 1px solid var(--line);
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(20px);
+    }
+    .brand {
+      display: flex;
+      width: max-content;
+      height: 48px;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 32px 3px;
+      padding: 0 8px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px;
+      background: #0c1020;
+    }
+    .brand-mark { width: 42px; height: 42px; object-fit: cover; border-radius: 12px; mix-blend-mode: screen; }
+    .brand-wordmark { width: 119px; height: 39px; object-fit: contain; mix-blend-mode: screen; }
+    .new-chat {
+      display: flex;
+      width: 100%;
+      height: 43px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid rgba(57,126,231,.24);
+      border-radius: 11px;
+      background: linear-gradient(110deg, rgba(76,132,231,.13), rgba(91,167,244,.1));
+      cursor: pointer;
+    }
+    .new-chat:hover { border-color: rgba(57,126,231,.5); }
+    .new-chat .plus { color: #3978df; font-size: 20px; }
+    .nav-label { margin: 27px 0 10px 10px; color: #7d8ba1; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 4px; }
+    .nav-item {
+      display: flex;
+      width: 100%;
+      height: 40px;
+      align-items: center;
+      gap: 12px;
+      padding: 0 11px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: #65748c;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nav-item:hover { background: rgba(57,126,231,.055); color: #263b5c; }
+    .nav-item.active { border-color: rgba(57,126,231,.08); background: #edf3ff; color: #2e69ce; }
+    .nav-icon { display: grid; width: 17px; place-items: center; color: #7889a5; }
+    .nav-item.active .nav-icon { color: #3978e3; }
+    .nav-icon svg, .tiny-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .recent-list { display: grid; gap: 3px; }
+    .recent-item {
+      overflow: hidden;
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: #71809a;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .recent-item:hover { background: rgba(57,126,231,.055); color: #304568; }
+    .sidebar-bottom { margin-top: auto; }
+    .upgrade-card { padding: 14px; border: 1px solid rgba(57,126,231,.14); border-radius: 12px; background: linear-gradient(145deg, rgba(88,139,226,.09), rgba(79,170,231,.06)); }
+    .upgrade-card strong { display: block; margin-bottom: 5px; font-size: 12px; }
+    .upgrade-card p { margin: 0 0 13px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .upgrade-card button { padding: 0; border: 0; background: none; color: #3973d2; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .profile { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 13px 5px 0; border-top: 1px solid var(--line); }
+    .avatar { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 50%; background: linear-gradient(135deg,#5688ed,#3373dc); color: #fff; font-size: 11px; font-weight: 700; }
+    .profile-name { font-size: 12px; font-weight: 600; }
+    .profile-plan { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .profile-more { margin-left: auto; color: #71809a; font-size: 17px; }
+
+    .main { width: calc(100% - 246px); min-height: 100vh; margin-left: 246px; }
+    .topbar { display: flex; height: 71px; align-items: center; justify-content: space-between; padding: 0 48px; border-bottom: 1px solid rgba(40,74,128,.1); }
+    .breadcrumb { display: flex; align-items: center; gap: 9px; color: #77859a; font-size: 12px; }
+    .breadcrumb strong { color: #233653; font-weight: 500; }
+    .top-actions { display: flex; align-items: center; gap: 14px; }
+    .model-status { display: flex; align-items: center; gap: 7px; color: #60718b; font-size: 11px; }
+    .status-dot, .model-dot { width: 7px; height: 7px; border-radius: 50%; background: #5485ed; box-shadow: 0 0 8px rgba(84,133,237,.4); }
+    .icon-button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(40,74,128,.13); border-radius: 9px; background: rgba(255,255,255,.75); color: #62728c; cursor: pointer; }
+    .icon-button:hover { background: white; color: #286bcf; }
+    .icon-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    .chat-stage { display: flex; height: calc(100vh - 71px); flex-direction: column; }
+    .conversation-scroll { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: auto; scroll-behavior: smooth; }
+    .empty-state { width: min(680px, calc(100% - 48px)); margin: auto; padding: 30px 0; text-align: center; }
+    .assistant-orb { display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 19px; border: 1px solid rgba(72,126,229,.18); border-radius: 16px; background: linear-gradient(145deg,#eff4ff,#fff); color: #4a80e5; box-shadow: 0 5px 18px rgba(54,99,172,.08); font-size: 23px; }
+    .empty-state h1 { margin: 0; color: #1d2c46; font-family: var(--display); font-size: clamp(29px,4vw,39px); font-weight: 500; letter-spacing: -1.5px; }
+    .empty-state > p { margin: 10px 0 27px; color: #71809a; font-size: 13px; line-height: 1.6; }
+    .starter-prompts { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; text-align: left; }
+    .starter-prompt { min-height: 78px; padding: 12px; border: 1px solid rgba(40,74,128,.11); border-radius: 11px; background: rgba(255,255,255,.85); color: #455873; font-size: 11px; line-height: 1.5; cursor: pointer; transition: border-color .2s, transform .2s; }
+    .starter-prompt:hover { transform: translateY(-2px); border-color: rgba(67,125,222,.32); }
+    .starter-prompt span { display: block; margin-bottom: 5px; color: #3973d2; font-size: 10px; font-weight: 700; }
+    .messages { display: grid; width: min(760px, calc(100% - 48px)); gap: 25px; margin: 0 auto; padding: 34px 0; }
+    .message-user { justify-self: end; max-width: min(82%, 580px); padding: 13px 16px; border: 1px solid rgba(70,123,220,.12); border-radius: 15px 15px 4px 15px; background: #edf3ff; color: #293d5d; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+    .message-assistant { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 11px; color: #52627b; font-size: 13px; line-height: 1.75; }
+    .assistant-small-orb { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 9px; background: linear-gradient(135deg,#5688ed,#3373dc); color: #fff; font-size: 15px; }
+    .assistant-name { margin: 2px 0 5px; color: #316dcc; font-size: 11px; font-weight: 700; }
+    .composer-dock { padding: 14px 24px 18px; }
+    .composer-wrap { width: min(760px,100%); margin: 0 auto; }
+    .composer { padding: 13px 14px 11px; border: 1px solid rgba(75,126,223,.24); border-radius: 15px; background: rgba(255,255,255,.96); box-shadow: 0 10px 30px rgba(48,91,158,.08); transition: border-color .2s, box-shadow .2s; }
+    .composer:focus-within { border-color: rgba(64,124,224,.52); box-shadow: 0 10px 30px rgba(48,91,158,.1),0 0 24px rgba(73,138,231,.09); }
+    .composer textarea { display: block; width: 100%; min-height: 47px; max-height: 160px; resize: none; border: 0; outline: 0; background: transparent; color: #1d2c46; font-size: 13px; line-height: 1.6; }
+    .composer textarea::placeholder { color: #8895aa; }
+    .composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
+    .composer-tools { display: flex; align-items: center; gap: 7px; }
+    .tool-button { display: flex; height: 30px; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid rgba(48,80,130,.12); border-radius: 7px; background: #f7f9fd; color: #65748c; font-size: 10px; cursor: pointer; }
+    .tool-button:hover { border-color: rgba(57,126,231,.3); color: #316bd5; }
+    .tool-button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .model-button { display: flex; align-items: center; gap: 6px; padding: 0 5px; border: 0; background: none; color: #586d8d; font-size: 10px; cursor: pointer; }
+    .send-button { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 9px; background: linear-gradient(135deg,#5688ed,#3373dc); color: white; box-shadow: 0 4px 13px rgba(64,115,208,.25); cursor: pointer; }
+    .send-button:hover { filter: brightness(1.08); }
+    .send-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .disclaimer { margin: 9px 0 0; color: #8793a7; font-size: 9px; text-align: center; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; padding: 11px 15px; border: 1px solid rgba(40,74,128,.12); border-radius: 9px; background: #fff; color: #243650; box-shadow: 0 8px 30px rgba(31,59,103,.16); font-size: 12px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s,transform .2s; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 950px) {
+      .sidebar { width: 213px; }
+      .main { width: calc(100% - 213px); margin-left: 213px; }
+      .topbar { padding: 0 30px; }
+    }
+    @media (max-width: 650px) {
+      .sidebar { position: fixed; inset: auto 0 0; display: block; width: 100%; height: calc(68px + env(safe-area-inset-bottom)); padding: 5px 12px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(40,74,128,.12); border-right: 0; background: rgba(255,255,255,.96); box-shadow: 0 -5px 20px rgba(27,55,102,.06); backdrop-filter: blur(18px); }
+      .brand, .new-chat, .sidebar .nav-label, .recent-list, .sidebar-bottom { display: none; }
+      .nav-list { display: grid; height: 100%; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: stretch; gap: 5px; }
+      .nav-item { flex-direction: column; justify-content: center; height: auto; gap: 4px; padding: 4px 2px; border-radius: 9px; }
+      .nav-item.active { border-color: transparent; background: #edf3ff; }
+      .nav-text { display: block; font-size: 10px; line-height: 1; }
+      .nav-icon { width: 19px; }
+      .main { width: 100%; margin-left: 0; }
+      .topbar { height: 59px; padding: 0 16px; }
+      .model-status { display: none; }
+      .chat-stage { height: calc(100vh - 127px); height: calc(100dvh - 127px - env(safe-area-inset-bottom)); }
+      .empty-state { width: calc(100% - 32px); padding: 25px 0; }
+      .starter-prompts { grid-template-columns: 1fr; gap: 7px; }
+      .starter-prompt { min-height: 0; padding: 10px 12px; }
+      .starter-prompt span { display: inline; margin: 0 7px 0 0; }
+      .messages { width: calc(100% - 32px); padding: 24px 0; }
+      .composer-dock { padding: 10px 12px 12px; }
+      .composer { padding: 11px; }
+      .composer textarea { min-height: 48px; }
+      .tool-button { width: 31px; justify-content: center; padding: 0; }
+      .tool-button span { display: none; }
+      .composer-tools { gap: 5px; }
+      .model-button { font-size: 9px; }
+      .disclaimer { font-size: 8px; }
+      .toast { right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 390px) {
+      .empty-state h1 { font-size: 29px; }
+      .starter-prompt { font-size: 10px; }
+    }
+  </style>
+  <link rel="stylesheet" href="more-menu.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand" aria-label="Cyphra">
+        <img class="brand-mark" src="photo_2026-12-02_12-25-46.jpg" alt="">
+        <img class="brand-wordmark" src="photo_2026-12-02_12-26-08.jpg" alt="Cyphra">
+      </div>
+      <button class="new-chat" id="newChat"><span class="plus">+</span><span>New conversation</span></button>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Workspace">
+        <a class="nav-item" href="index.html" data-page="Home"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg></span><span class="nav-text">Home</span></a>
+        <a class="nav-item active" href="chat.html" data-page="Chat"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11.5h8M8 15h5"/></svg></span><span class="nav-text">Chat</span></a>
+        <button class="nav-item" data-page="Project"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M3 10h18"/></svg></span><span class="nav-text">Project</span></button>
+        <div class="desktop-more-options" id="desktopMoreOptions" hidden>
+          <button class="more-option" type="button" data-more-action="profile"><span class="more-option-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span>Profile</span></button>
+          <button class="more-option" type="button" data-more-action="settings"><span class="more-option-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></span><span>Settings</span></button>
+          <button class="more-option logout-option" type="button" data-more-action="logout"><span class="more-option-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span>Log out</span></button>
+        </div>
+        <button class="nav-item" data-page="More" data-more-open aria-expanded="false" aria-controls="desktopMoreOptions"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span class="nav-text">More</span></button>
+      </nav>
+      <div class="nav-label">Recent</div>
+      <div class="recent-list">
+        <button class="recent-item">A launch plan for Solstice</button>
+        <button class="recent-item">Explain quantum computing</button>
+        <button class="recent-item">Brand voice brainstorm</button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="upgrade-card"><strong>A little more room to think</strong><p>Unlock longer conversations and more ways to create.</p><button data-toast="Plan options are coming soon">Explore plans <span aria-hidden="true">→</span></button></div>
+        <div class="profile"><div class="avatar">A</div><div class="profile-info"><div class="profile-name">Alex Morgan</div><div class="profile-plan">Personal workspace</div></div><span class="profile-more">···</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span>/</span><strong>Chat</strong></div>
+        <div class="top-actions">
+          <div class="model-status"><span class="status-dot"></span> Cyphra Core</div>
+          <button class="icon-button" aria-label="Notifications" data-toast="You're all caught up"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
+        </div>
+      </header>
+
+      <section class="chat-stage" aria-label="Chat with Cyphra">
+        <div class="conversation-scroll" id="conversationScroll">
+          <div class="empty-state" id="emptyState">
+            <div class="assistant-orb" aria-hidden="true">✳</div>
+            <h1>What’s on your mind?</h1>
+            <p>Ask a question, untangle an idea, or start wherever you are.</p>
+            <div class="starter-prompts">
+              <button class="starter-prompt" data-prompt="Help me brainstorm an idea for my next project"><span>IDEATE</span>Help me brainstorm an idea</button>
+              <button class="starter-prompt" data-prompt="Explain a complex topic in simple terms"><span>LEARN</span>Explain something complex</button>
+              <button class="starter-prompt" data-prompt="Help me turn these notes into a clear first draft"><span>WRITE</span>Help me write a first draft</button>
+            </div>
+          </div>
+          <div class="messages" id="messages" aria-live="polite"></div>
+        </div>
+        <div class="composer-dock">
+          <div class="composer-wrap">
+            <form class="composer" id="chatForm">
+              <textarea id="chatInput" aria-label="Message Cyphra" placeholder="Message Cyphra..." rows="2"></textarea>
+              <div class="composer-footer">
+                <div class="composer-tools">
+                  <button class="tool-button" type="button" data-toast="File upload is coming soon"><svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><span>Attach</span></button>
+                  <button class="tool-button" type="button" data-toast="Web search is coming soon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Web search</span></button>
+                  <button class="model-button" type="button" id="modelButton"><span class="model-dot"></span> Cyphra Core <span aria-hidden="true">⌄</span></button>
+                </div>
+                <button class="send-button" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="m21 3-7.5 18-3.7-7.8L2 9.5z"/><path d="M21 3 9.8 13.2"/></svg></button>
+              </div>
+            </form>
+            <p class="disclaimer">Cyphra is a prototype. Responses shown here are examples.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="more-overlay" id="moreOverlay" hidden>
+    <button class="more-scrim" type="button" data-more-close aria-label="Close More menu"></button>
+    <section class="more-sheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+      <div class="more-handle" aria-hidden="true"></div>
+      <div class="more-heading"><div><h2 id="moreTitle">More</h2><p>Your account and workspace</p></div><button class="more-close" type="button" data-more-close aria-label="Close menu">×</button></div>
+      <div class="more-profile"><div class="more-avatar">A</div><div><strong>Alex Morgan</strong><span>Personal workspace</span></div><span class="more-profile-arrow">›</span></div>
+      <nav class="more-options" aria-label="More options">
+        <button class="more-option" type="button" data-more-action="profile"><span class="more-option-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span>Profile</span><span class="more-option-arrow">›</span></button>
+        <button class="more-option" type="button" data-more-action="history"><span class="more-option-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span>History</span><span class="more-option-arrow">›</span></button>
+        <button class="more-option" type="button" data-more-action="settings"><span class="more-option-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></span><span>Settings</span><span class="more-option-arrow">›</span></button>
+        <button class="more-option logout-option" type="button" data-more-action="logout"><span class="more-option-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span>Log out</span><span class="more-option-arrow">›</span></button>
+      </nav>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("chatInput");
+    const messages = document.getElementById("messages");
+    const emptyState = document.getElementById("emptyState");
+    const conversationScroll = document.getElementById("conversationScroll");
+    const toast = document.getElementById("toast");
+    let toastTimer;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2300);
+    }
+
+    function addMessage(prompt) {
+      const userMessage = document.createElement("div");
+      userMessage.className = "message-user";
+      userMessage.textContent = prompt;
+      messages.append(userMessage);
+
+      const assistantMessage = document.createElement("div");
+      assistantMessage.className = "message-assistant";
+      const orb = document.createElement("div");
+      orb.className = "assistant-small-orb";
+      orb.setAttribute("aria-hidden", "true");
+      orb.textContent = "✳";
+      const reply = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "assistant-name";
+      name.textContent = "Cyphra · Example response";
+      const text = document.createElement("div");
+      text.textContent = "I can help you think this through. Let’s start by clarifying what a useful outcome looks like, then we can explore options and shape the next steps together.";
+      reply.append(name, text);
+      assistantMessage.append(orb, reply);
+      messages.append(assistantMessage);
+
+      emptyState.hidden = true;
+      input.value = "";
+      input.style.height = "";
+      conversationScroll.scrollTop = conversationScroll.scrollHeight;
+    }
+
+    const initialPrompt = new URLSearchParams(window.location.search).get("prompt");
+    if (initialPrompt && initialPrompt.trim()) addMessage(initialPrompt.trim());
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const prompt = input.value.trim();
+      if (!prompt) {
+        input.focus();
+        return;
+      }
+      addMessage(prompt);
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    input.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 160) + "px";
+    });
+
+    document.querySelectorAll(".starter-prompt").forEach((button) => {
+      button.addEventListener("click", () => {
+        input.value = button.dataset.prompt;
+        input.focus();
+      });
+    });
+
+    document.querySelectorAll(".recent-item").forEach((button) => {
+      button.addEventListener("click", () => {
+        input.value = button.textContent.trim();
+        input.focus();
+      });
+    });
+
+    document.getElementById("newChat").addEventListener("click", () => {
+      messages.replaceChildren();
+      emptyState.hidden = false;
+      input.value = "";
+      input.focus();
+    });
+
+    document.querySelectorAll(".nav-item[data-page]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        const page = button.dataset.page;
+      if (page === "Home" || page === "More") return;
+        event.preventDefault();
+        if (page === "Chat") {
+          messages.replaceChildren();
+          emptyState.hidden = false;
+          input.value = "";
+          input.focus();
+          return;
+        }
+        if (page === "Project") {
+          window.location.href = "projects.html";
+          return;
+        }
+        showToast(page + " is coming soon");
+      });
+    });
+
+    document.querySelectorAll("[data-toast]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        showToast(button.dataset.toast);
+      });
+    });
+
+    document.getElementById("modelButton").addEventListener("click", () => showToast("Cyphra Core is your selected model"));
+  </script>
+  <script src="more-menu.js"></script>
+</body>
+</html>
