@@ -130,15 +130,6 @@ All request and response bodies are JSON. Errors return `{"detail": "message"}`.
 | GET | /conversations | Bearer | List your conversations |
 | GET | /history/{conversation_id} | Bearer | Get a conversation's messages |
 
-| Method | Path | Auth | Purpose |
-|--------|------|------|---------|
-| GET | `/` | No | Health check |
-| POST | `/register` | No | Create an account |
-| POST | `/verify` | No | Verify email with code |
-| POST | `/login` | No | Get an access token |
-| POST | `/chat` | Bearer | Send a message |
-| GET | `/history/{conversation_id}` | Bearer | Get a conversation's messages |
-| GET | `/conversations `| Bearer | get conversation history
 
 POST /register
 { "username": "alex", "email": "alex@example.com", "password": "secret123" }
