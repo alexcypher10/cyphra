@@ -228,5 +228,6 @@ it isn't just a chatbot
 
 AUTHOR
 Cypher
-Software ENgineering student & Python Developer
+Software Engineering student & Python Developer
+
          
