@@ -7,6 +7,7 @@ from src.auth import *
 from src.mail_service import *
 from datetime import datetime, timezone
 from fastapi.middleware.cors import CORSMiddleware
+from src.llm import *
 
 
 
@@ -37,12 +38,24 @@ def read_ot() :
 #gets user requests from the api chat endpoint
 @app.post("/chat")
 def chat (request: ChatRequest, user_id: int = Depends(get_current_user)):
+    conversation_id = request.conversation_id
     if request.conversation_id is None:
         conversation_id = start_conversation(user_id)
     else:
-        conversation_id =request.conversation_id
+        owner_id = get_conversation(conversation_id)
+        if owner_id != user_id:
+            raise HTTPException(status_code=403, detail="You do not have access to this conversation. ")
+        
     save_message(conversation_id, "user", request.message)
-    reply = bot.response(request.message)
+    rows = get_message(conversation_id)
+    history =[
+        {"role": "user" if r[0] == "user" else "bot", "content": r[1]}
+        for r in rows
+    ]
+    reply = ask_gemini(history)
+    if reply is None:
+        reply = bot.response(request.message)
+
     save_message(conversation_id, "bot", reply)
     return{
         "reply": reply,
