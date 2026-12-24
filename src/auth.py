@@ -15,52 +15,37 @@ JWT_SECRET = os.getenv("JWT_SECRET")
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET is not configured")
 
+JWT_ALGORITHM = "HS256"
+EXPIRATION_HOURS = 1
+
 
 def create_access_token(user_id):
-    # creates a token to a user that logs in
+    # creates a token for a user that logs in
     now = datetime.now(timezone.utc)
 
     payload = {
         "sub": str(user_id),
         "iat": now,
-        "exp": now + timedelta(
-            hours=1
-        ),
+        "exp": now + timedelta(hours=EXPIRATION_HOURS),
     }
-    
-    token = jwt.encode(
-        payload,
-        JWT_SECRET,
-        algorithm="HS256",
-    )
-
-    return token
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
-def get_current_user(
-    # checks users token for expiration and validity
-    credentials: HTTPAuthorizationCredentials = Depends(security)):
-    token = credentials.credentials
-
+def decode_token(token: str) -> int:
+    # checks a token for expiration and validity; returns the user id
     try:
         payload = jwt.decode(
             token,
             JWT_SECRET,
-            algorithms=["HS256"],
+            algorithms=[JWT_ALGORITHM],
             options={"require": ["sub", "exp"]},
         )
-
-        user_id = int(payload["sub"])
-        return user_id
-
+        return int(payload["sub"])
     except jwt.ExpiredSignatureError:
-        raise HTTPException(
-            status_code=401,
-            detail="Token expired",
-        )
-
+        raise HTTPException(status_code=401, detail="Token expired")
     except (jwt.InvalidTokenError, ValueError, TypeError):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid token",
-        )
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> int:
+    return decode_token(credentials.credentials)
