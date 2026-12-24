@@ -1,6 +1,6 @@
  # Creator
 - Creator: Wisdom (also known as Cypher)
-- Role: [e.g. software engineering student and Python developer]
+- Role:  software engineering student and Python developer Aspiring more on game developmennt
 - Location: Southern carolina
 - About Cyphra: "Cyphra is a website based personal AI assistant project built to learn and grow."
 - Links: GitHub: https://github.com/alexcypher10/cyphra

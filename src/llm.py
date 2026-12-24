@@ -10,7 +10,7 @@ load_dotenv()
 
 MODEL = os.getenv("GEMINI_MODEL")
 SYSTEM_PROMPT = (Path(__file__).parent / "system_prompt.md").read_text(encoding="utf-8")
-MAX_HISTORY = 100
+MAX_HISTORY = 20
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
@@ -35,4 +35,4 @@ def ask_gemini(messages, retries=3):
         except Exception as e:
             logging.warning(f"Gemini attempt {attempt + 1} failed: {e}")
             time.sleep(2 ** attempt)  # Exponential backoff
-        return None
+    return None
