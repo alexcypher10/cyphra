@@ -1,3 +1,4 @@
+import asyncio
 from fastapi import FastAPI
 from fastapi import HTTPException
 from pydantic import BaseModel
@@ -11,16 +12,16 @@ from src.llm import *
 from fastapi import WebSocket, WebSocketDisconnect
 
 
-
+ALLOWED_ORIGINS = [
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+    ],
 
 
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5500",
-        "http://127.0.0.1:5500",
-    ],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -40,11 +41,30 @@ def read_ot() :
 
 @app.websocket("/ws/chat")
 async def ws_chat(websocket: WebSocket):
+    origin = websocket.headers.get("Origin")
+    if origin is not None and origin not in ALLOWED_ORIGINS:
+        await websocket.close(code=1008)
+        return
+
     await websocket.accept()
     try:
+        first = await asyncio.wait_for(websocket.receive_json(), timeout=10)
+        if first.get("type") != "auth":
+            await websocket.close(code=1008)
+            return
+        try:
+            user_id = decode_token(first.get("token", ""))
+        except HTTPException:
+            await websocket.close(code=1008)
+            return
+
+        await websocket.send_json({"type": "ready"})
+
         while True:
             data = await websocket.receive_json()
-            await websocket.send_json({"type": "echo", "data": data})
+            await websocket.send_json({"type": "echo", "user_id": user_id, "data": data})
+    except asyncio.TimeoutError:
+        await websocket.close(code=1008)       
     except WebSocketDisconnect:
         pass
 
