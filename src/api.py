@@ -1,4 +1,7 @@
+import logging
+import traceback
 import asyncio
+import json
 from fastapi import FastAPI
 from fastapi import HTTPException
 from pydantic import BaseModel
@@ -41,15 +44,23 @@ def read_ot() :
 
 @app.websocket("/ws/chat")
 async def ws_chat(websocket: WebSocket):
+    #origin check (browser only; scripts and sends no origin)
     origin = websocket.headers.get("Origin")
     if origin is not None and origin not in ALLOWED_ORIGINS:
         await websocket.close(code=1008)
         return
 
     await websocket.accept()
+
     try:
-        first = await asyncio.wait_for(websocket.receive_json(), timeout=10)
-        if first.get("type") != "auth":
+        # the first message must be a valid auth message, within 10sec 
+        try:
+            first = await asyncio.wait_for(websocket.receive_json(), timeout=10)
+        except json.JSONDecodeError:
+            await WebSocket.close(code=1008)
+            return
+
+        if not isinstance(first, dict) or first.get("type") != "auth":
             await websocket.close(code=1008)
             return
         try:
@@ -60,9 +71,82 @@ async def ws_chat(websocket: WebSocket):
 
         await websocket.send_json({"type": "ready"})
 
+        #chat loop
         while True:
-            data = await websocket.receive_json()
-            await websocket.send_json({"type": "echo", "user_id": user_id, "data": data})
+            try:
+                data = await websocket.receive_json()
+            except json.JSONDecodeError:
+                await websocket.send_json({"type": "error",
+                                            "detail": "Invalid JSON"})
+                continue
+
+            if not isinstance(data, dict) or data.get("type") != "message":
+                await websocket.send_json({"type": "error",
+                                            "detail": "Unknown message type"})
+                continue
+
+            text = data.get("text", "").strip()
+            if not text:
+                await websocket.send_json({"type": "error",
+                                            "detail": "Empty message"})
+                continue
+
+            cid = data.get("conversation_id")
+            # Ownership test checks + saves the user's message
+            try:
+                if cid is None:
+                    cid = await asyncio.to_thread(start_conversation, user_id)
+                else:
+                    owner_id = await asyncio.to_thread(get_conversation, cid)
+                    if owner_id != user_id:
+                        await websocket.send_json({"type": "error",
+                                                    "detail": "You do not have access to this conversation"})
+                        continue
+                await asyncio.to_thread(save_message, cid, "user", text)
+                rows = await asyncio.to_thread(get_message, cid)
+            except WebSocketDisconnect:
+                raise
+            except Exception:
+                logging.exception("ws_chat database step failed")
+                traceback.print_exc()
+                await websocket.send_json({"type": "error", "detail": "Could not load conversation"})
+                continue
+            history =[
+                {"role": "user" if r[0] == "user" else "bot",
+                  "content": r[1]}
+                for r in rows
+            ]
+
+            # stream Gemini's reply
+            parts = []
+            try:
+                stream = ask_gemini_stream(history)
+                while True:
+                    chunk = await asyncio.to_thread(next, stream, None)
+                    if chunk is None:
+                        break
+                    parts.append(chunk)
+                    await websocket.send_json({"type": "token",
+                                                "text": chunk})
+            except WebSocketDisconnect:
+                raise
+            except Exception:
+                if not parts:
+                    #nothing sent yet, so the rule-based reply is a safe fallback
+                    fallback = bot.response(text)
+                    parts.append(fallback)
+                    await websocket.send_json({"type": "token", "text": fallback})
+                else:
+                    await websocket.send_json({"type": "error",
+                                                "detail":"Reply was interrupted"})
+
+            #save the reply anf finish
+            reply = "".join(parts)
+            if reply:
+                await asyncio.to_thread(save_message, cid, "bot", reply)
+            await websocket.send_json({"type": "done",
+                                        "conversation_id": cid})
+
     except asyncio.TimeoutError:
         await websocket.close(code=1008)       
     except WebSocketDisconnect:
@@ -82,7 +166,8 @@ def chat (request: ChatRequest, user_id: int = Depends(get_current_user)):
     save_message(conversation_id, "user", request.message)
     rows = get_message(conversation_id)
     history =[
-        {"role": "user" if r[0] == "user" else "bot", "content": r[1]}
+        {"role": "user" if r[0] == "user" else "bot",
+          "content": r[1]}
         for r in rows
     ]
     reply = ask_gemini(history)
@@ -148,12 +233,12 @@ class loginRequest(BaseModel):
 def login(request: loginRequest):
     user = get_user_by_username(request.username)
     if not user:
-        raise HTTPException(status_code=401, detail="invalid username or password")
+        raise HTTPException(status_code=401, detail="Invalid username or password")
 
     user_id, hash_password, verification_code, code_expires_at, is_verified = user
 
     if not check_password(request.password, hash_password):
-        raise HTTPException(status_code=401, detail="invalid username or password")
+        raise HTTPException(status_code=401, detail="Invalid username or password")
 
     if not is_verified:
         raise HTTPException(status_code=403, detail="please verify your email first")
