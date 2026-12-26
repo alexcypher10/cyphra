@@ -8,6 +8,9 @@ from src.mail_service import *
 from datetime import datetime, timezone
 from fastapi.middleware.cors import CORSMiddleware
 from src.llm import *
+from fastapi import WebSocket, WebSocketDisconnect
+
+
 
 
 
@@ -34,6 +37,16 @@ class ChatRequest(BaseModel):
 def read_ot() :
     return {"message": "Cyphra API is running"}
 
+
+@app.websocket("/ws/chat")
+async def ws_chat(websocket: WebSocket):
+    await websocket.accept()
+    try:
+        while True:
+            data = await websocket.receive_json()
+            await websocket.send_json({"type": "echo", "data": data})
+    except WebSocketDisconnect:
+        pass
 
 #gets user requests from the api chat endpoint
 @app.post("/chat")
