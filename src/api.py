@@ -246,10 +246,15 @@ def login(request: loginRequest):
     
     token = create_access_token(user_id)
 
+    refresh_token, refresh_hash, refresh_expires = create_refresh_token()
+    save_refresh_token(user_id, refresh_hash, refresh_expires)
+
     return {
         "message": "login sucessfully",
         "access_token": token,
-        "user_id": user_id}
+        "refresh_token": refresh_token,
+        "user_id": user_id
+        }
 
 class verifyRequest(BaseModel) :
     username : str
@@ -384,6 +389,34 @@ def remove(conversation_id: int, user_id: int = Depends(get_current_user)):
 
     delete_conversation(conversation_id)
     return {"message": "Conversation deleted"}
-    
-    
-    
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+@app.post("/refresh")
+def refresh(body: RefreshRequest):
+    token_hash = hash_refresh_token(body.refresh_token)
+    row = get_refresh_token(token_hash)
+    if row is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+
+    user_id, expires_at = row 
+    if datetime.now(timezone.utc) > expires_at.replace(tzinfo=timezone.utc):
+        delete_refresh_token(token_hash)
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+
+    # rotation: the 0ld token is used up, a new pair is issued
+    delete_refresh_token(token_hash)
+    new_refresh, new_hash, new_expires = create_refresh_token()
+    save_refresh_token(user_id, new_hash, new_expires)
+   
+    return{
+        "access_token": create_access_token(user_id),
+        "refresh_token": new_refresh,
+    }
+
+@app.post("/logout")
+def logout(body: RefreshRequest):
+    delete_refresh_token(hash_refresh_token(body.refresh_token))
+    return {"message": "Logged out "}

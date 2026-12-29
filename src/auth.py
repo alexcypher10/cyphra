@@ -1,5 +1,7 @@
 import os
 import jwt
+import hashlib
+import secrets
 
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends, HTTPException
@@ -49,3 +51,14 @@ def decode_token(token: str) -> int:
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> int:
     return decode_token(credentials.credentials)
+
+REFRESH_DAYS = 30
+
+def hash_refresh_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+def create_refresh_token():
+    # returns (token to give the client, hash to store, expiry)
+    token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_DAYS)
+    return token, hash_refresh_token(token), expires_at

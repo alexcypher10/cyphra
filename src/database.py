@@ -233,3 +233,36 @@ def delete_conversation(conversation_id):
     conn.commit()
     cur.close()
     conn.close()
+
+def save_refresh_token(user_id, token_hash, expires_at):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (%s, %s, %s)",
+        (user_id, token_hash, expires_at)
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+
+def get_refresh_token(token_hash):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT user_id, expires_at FROM refresh_tokens WHERE token_hash = %s",
+        (token_hash,)
+    )
+    result = cur.fetchone()
+    cur.close()
+    conn.close()
+    return result
+
+
+def delete_refresh_token(token_hash):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM refresh_tokens WHERE token_hash = %s", (token_hash,))
+    conn.commit()
+    cur.close()
+    conn.close()

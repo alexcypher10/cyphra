@@ -30,3 +30,11 @@ CREATE TABLE messages(
 	
 );
 
+CREATE TABLE refresh_tokens(
+	id SERIAL PRIMARY KEY,
+	user_id INTEGER REFERENCES users(id),
+	token_hash VARCHAR(64) NOT NULL UNIQUE,
+	expires_at TIMESTAMP NOT NULL
+);
+
+ALTER TABLE refresh_token RENAME TO refresh_tokens;
