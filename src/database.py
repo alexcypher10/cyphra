@@ -193,7 +193,7 @@ def save_reset_code(user_id, code, expires_at):
     cur.close()
     conn.close()  
 
-def update_passwsord(user_id, password_hash):
+def update_password(user_id, password_hash):
     # stores user resetted password
     conn = get_connection()
     cur = conn.cursor()

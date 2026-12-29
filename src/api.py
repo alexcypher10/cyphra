@@ -18,7 +18,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 ALLOWED_ORIGINS = [
         "http://localhost:5500",
         "http://127.0.0.1:5500",
-    ],
+    ]
 
 
 app = FastAPI()
@@ -57,7 +57,7 @@ async def ws_chat(websocket: WebSocket):
         try:
             first = await asyncio.wait_for(websocket.receive_json(), timeout=10)
         except json.JSONDecodeError:
-            await WebSocket.close(code=1008)
+            await websocket.close(code=1008)
             return
 
         if not isinstance(first, dict) or first.get("type") != "auth":
@@ -170,6 +170,7 @@ def chat (request: ChatRequest, user_id: int = Depends(get_current_user)):
           "content": r[1]}
         for r in rows
     ]
+    print("History:", history)
     reply = ask_gemini(history)
     if reply is None:
         reply = bot.response(request.message)
@@ -186,10 +187,10 @@ def history(conversation_id: int, user_id: int = Depends(get_current_user) ):
     owner = get_conversation(conversation_id)
 
     if owner is None:
-        raise HTTPException(status_code=401, detail="Converssation not found")
+        raise HTTPException(status_code=404, detail="Conversation not found")
 
     if owner != user_id:
-        raise HTTPException(status_code=401, detail="you do not have access to this converstion")
+        raise HTTPException(status_code=403, detail="You do not have access to this conversation")
 
     
     messages = get_message(conversation_id)
@@ -327,7 +328,7 @@ def forgot_password(request: ForgotRequest):
     if user:
         user_id = user[0]
         code = generate_verification_code()
-        expires_at = datetime.now(timezone.utc)
+        expires_at = datetime.now(timezone.utc)+ timedelta(minutes=10)
         save_reset_code(user_id, code, expires_at)
         send_verification_email(request.email, code)
     return {"message": "A code has been sent to your email. "}
@@ -350,7 +351,7 @@ def reset_password (request: ResetRequest):
 
     if reset_expires_at is None or datetime.now(timezone.utc) > reset_expires_at.replace(tzinfo=timezone.utc):
         raise HTTPException(status_code=400, detail="Invalid or expired code.")
-    update_passwsord(user_id, hash_password(request.new_password))
+    update_password(user_id, hash_password(request.new_password))
     return {"message": "password reset sucessful"}
     
     
