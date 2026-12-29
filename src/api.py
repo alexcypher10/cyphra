@@ -353,6 +353,37 @@ def reset_password (request: ResetRequest):
         raise HTTPException(status_code=400, detail="Invalid or expired code.")
     update_password(user_id, hash_password(request.new_password))
     return {"message": "password reset sucessful"}
+
+class RenameRequest(BaseModel):
+    title: str
+
+
+@app.patch("/conversations/{conversation_id}")
+def rename(conversation_id: int, body: RenameRequest, user_id: int = Depends(get_current_user)):
+    owner = get_conversation(conversation_id)
+    if owner is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if owner != user_id:
+        raise HTTPException(status_code=403, detail="You do not have access to this conversation")
+
+    title = body.title.strip()
+    if not title or len(title) > 100:
+        raise HTTPException(status_code=400, detail="Title must be 1 to 100 characters")
+
+    rename_conversation(conversation_id, title)
+    return {"id": conversation_id, "title": title}
+
+
+@app.delete("/conversations/{conversation_id}")
+def remove(conversation_id: int, user_id: int = Depends(get_current_user)):
+    owner = get_conversation(conversation_id)
+    if owner is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if owner != user_id:
+        raise HTTPException(status_code=403, detail="You do not have access to this conversation")
+
+    delete_conversation(conversation_id)
+    return {"message": "Conversation deleted"}
     
     
     

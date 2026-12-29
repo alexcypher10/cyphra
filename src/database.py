@@ -134,7 +134,7 @@ def get_user_conversations(user_id):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
-        """SELECT c.id, c.started_at,
+        """SELECT c.id, c.started_at, c.title
         (SELECT m.message FROM messages m WHERE m.conversation_id = c.id AND m.sender = 'user' ORDER BY m.created_at LIMIT 1) 
         AS preview FROM conversations c WHERE c.user_id = %s ORDER BY c.started_at DESC""", (user_id,)
         
@@ -213,3 +213,23 @@ def hash_password(password):
 def check_password(password, hashed_password):
     return bcrypt.checkpw(password.encode('utf-8'), hashed_password.encode('utf-8'))
 
+def rename_conversation(conversation_id, title):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE conversations SET title = %s WHERE id = %s",
+        (title, conversation_id)
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+
+def delete_conversation(conversation_id):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM messages WHERE conversation_id = %s", (conversation_id,))
+    cur.execute("DELETE FROM conversations WHERE id = %s", (conversation_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
